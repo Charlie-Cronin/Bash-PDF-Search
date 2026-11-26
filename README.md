@@ -1,8 +1,8 @@
 # Bash-PDF-Search
 A utility for searching through PDFs using a bash script and the PDF grep command, simplifies the usage for when you are searching through the same folder frequently
 
-[!WARNING]
-only works on operating systems using the apt package manager! please adjust the script for your package manager if it does not match!
+> [!WARNING]
+> only works on operating systems using the apt package manager! please adjust the script for your package manager if it does not match!
 
 ## How to install 
 download the search.sh file and put it in the directory with all your PDF's (or a parent directory) and run this command to make the script executable 
