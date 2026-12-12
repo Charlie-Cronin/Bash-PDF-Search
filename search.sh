@@ -1,4 +1,6 @@
 #!/bin/bash
+
+# once installed once, maybe set a flag in the actual .search_config file (the one with the sourcing loop) to make sure it will skip the install dialouge every subsequent time
 if [[ $(which pdfgrep) == '/usr/bin/pdfgrep' ]]; then
     echo "pdfgrep already installed"
 else
@@ -16,9 +18,26 @@ else
 fi
 
 echo ""
-echo "Linking search config file"
+echo "Creating search config"
 
-source ~/.search_config
+mkdir ~/.search_configs
+
+# create a search config file that will source ~/.search_configs/*
+# add this to the search config to source all the configs
+# "for f in ~/.search_configs/*search_config; do [ -f \"$f\" ] && source \"$f\"; done"
+
+
+if grep -q '^search' ~/.search_config; then
+    echo "Found search_config"
+    # this should hopefully make sure that all of the search variables are loaded before we continue
+    source ~/.search_config
+fi
+
+
+
+# source the search file inside of the bashrc file, this ensures that the search config persists across reboots
+echo ""
+echo "Linking search config file"
 
 if grep -q '^source ~/.search_config' ~/.bashrc; then
     echo "Link already exists! continue:"
@@ -31,14 +50,16 @@ else
         exit
     fi
 fi
-echo ""
-
-echo "adding current directory as search path"
 
 
+# select search path
 if [[ $# -gt 0 ]]; then
+    echo ""
+    echo "adding $1 as search path"
     c_path=$1
 else
+    echo ""
+    echo "adding current directory as search path"
     c_path=$(pwd)
 fi
 
@@ -46,20 +67,53 @@ fi
 echo $c_path
 echo ""
 
-# might need to fix the appending system to make it a bit more dynamic? might want to remove specified lines in the future if the first argument is rm, add a way to remove entries, if an entry (including default) already exists, ask if you want to overwrite it, etc
+
+
+# check to see if the file exists before creating, this bring up a yes or no prompt for the user of they want to replace the search prompt
+# it will show something like
+
+# warning! you are about to overwrite a search path!
+# /path/to/path1 -> /path/to/path2
+#
+# overwrite?
+# y/n
+
+# the above can be done by using the already known to exist $search_path$2 variable that will point to the search path of the file of the same name we are replacing anyway
+# then using the $c_path variable, a n response will exit and a y response will continue with the below code
+
+
 
 if [[ $# -gt 1 ]]; then
-    echo "export search_path$2=\"$c_path\"" >> ~/.search_config
-    echo "search$2(){ pdfgrep -i -r \"\$1\" \"\$search_path$2\"; }" >> ~/.search_config
+    # to check if the file exists use this
+    #if grep -q '^search' ~/.search_configs/$2_search_config; then
+    # this will see if the file exists, if the file doesnt exist then we use the below statements as the else
+
+
+
+    echo "export search_path$2=\"$c_path\"" >> ~/.search_configs/$2_search_config
+    echo "search$2(){ pdfgrep -i -r \"\$1\" \"\$search_path$2\"; }" >> ~/.search_configs/$2_search_config
+
+    if grep -q '^search' ~/.search_configs/$2_search_config; then
+        echo "Success!"
+    fi
 
 else
-    echo "export search_path=\"$c_path\"" > ~/.search_config
-    echo "search(){ pdfgrep -i -r \"\$1\" \"\$search_path\"; }" >> ~/.search_config
+    # to check if the file exists use this
+    #if grep -q '^search' ~/.search_configs/search_config; then
+    # this will see if the file exists, if the file doesnt exist then we use the below statements as the else
+
+
+
+    # the deafult search config doesnt have any leading underscore, meaning it cannot be overwritten accidentally
+    echo "export search_path=\"$c_path\"" > ~/.search_configs/search_config
+    echo "search(){ pdfgrep -i -r \"\$1\" \"\$search_path\"; }" >> ~/.search_configs/search_config
+
+    if grep -q '^search' ~/.search_configs/search_config; then
+        echo "Success!"
+    fi
 fi
 
 
-if grep -q '^search' ~/.search_config; then
-    echo "Success!"
-fi
+
 source ~/.bashrc
 source ~/.search_config
