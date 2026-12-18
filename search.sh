@@ -58,6 +58,11 @@ fi
 # select search path
 if [[ $# -gt 0 ]]; then
     echo ""
+    # maybe add a check to see if it is a valid path
+    # this can be done by adding checks to see if it begins with the / or ~ character
+
+    # add check to see if first argument is "help" or "h"
+    # if so then run a help command and then exit
     echo "adding $1 as search path"
     c_path=$1
 else
