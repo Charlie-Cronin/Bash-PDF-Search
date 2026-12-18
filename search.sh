@@ -1,6 +1,4 @@
 #!/bin/bash
-
-# once installed once, maybe set a flag in the actual .search_config file (the one with the sourcing loop) to make sure it will skip the install dialouge every subsequent time
 if [[ $(which pdfgrep) == '/usr/bin/pdfgrep' ]]; then
     echo "pdfgrep already installed"
 else
@@ -17,6 +15,9 @@ else
     fi
 fi
 
+
+# once installed once, maybe set a flag in the actual .search_config file (the one with the sourcing loop) to make sure it will skip the install dialouge every subsequent time
+
 echo ""
 echo "Creating search config"
 
@@ -26,6 +27,8 @@ mkdir ~/.search_configs
 # add this to the search config to source all the configs
 # "for f in ~/.search_configs/*search_config; do [ -f \"$f\" ] && source \"$f\"; done"
 
+touch ~/.search_config
+echo 'for f in ~/.search_configs/*search_config; do [ -f "$f" ] && source "$f"; done' > ~/.search_config
 
 if grep -q '^search' ~/.search_config; then
     echo "Found search_config"
@@ -88,20 +91,48 @@ if [[ $# -gt 1 ]]; then
     #if grep -q '^search' ~/.search_configs/$2_search_config; then
     # this will see if the file exists, if the file doesnt exist then we use the below statements as the else
 
+    if grep -q '^search' ~/.search_configs/$2_search_config 2>/dev/null; then
+        echo "warning! you are about to overwrite a search path!"
 
+        source ~/.bashrc
+        source ~/.search_config
+        search_criteria="search_path$2"
 
-    echo "export search_path$2=\"$c_path\"" >> ~/.search_configs/$2_search_config
+        echo "${!search_criteria} -> $c_path"
+
+        read -p "Overwrite? [y/n]" response
+        if [[ $response != "y" && $response != "Y" ]]; then
+            exit
+        fi
+    fi
+
+    echo "export search_path$2=\"$c_path\"" > ~/.search_configs/$2_search_config
     echo "search$2(){ pdfgrep -i -r \"\$1\" \"\$search_path$2\"; }" >> ~/.search_configs/$2_search_config
 
     if grep -q '^search' ~/.search_configs/$2_search_config; then
         echo "Success!"
+        echo "run the \"bash\" command to refresh your terminal, or open a new terminal instance"
+        echo ""
+        echo "to use the search command type \"search$2 <arg>\" where <arg> is the item you are searching for in your PDFs"
     fi
-
 else
     # to check if the file exists use this
     #if grep -q '^search' ~/.search_configs/search_config; then
     # this will see if the file exists, if the file doesnt exist then we use the below statements as the else
 
+    if grep -q '^search' ~/.search_configs/search_config 2>/dev/null; then
+        echo "warning! default search path already exists!"
+
+        source ~/.bashrc
+        source ~/.search_config
+
+        echo "$search_path -> $c_path"
+
+        read -p "Overwrite? [y/n]" response
+        if [[ $response != "y" && $response != "Y" ]]; then
+            exit
+        fi
+    fi
 
 
     # the deafult search config doesnt have any leading underscore, meaning it cannot be overwritten accidentally
@@ -110,10 +141,8 @@ else
 
     if grep -q '^search' ~/.search_configs/search_config; then
         echo "Success!"
+        echo "run the \"bash\" command to refresh your terminal, or open a new terminal instance"
+        echo ""
+        echo "to use the search command type \"search <arg>\" where <arg> is the item you are searching for in your PDFs"
     fi
 fi
-
-
-
-source ~/.bashrc
-source ~/.search_config
